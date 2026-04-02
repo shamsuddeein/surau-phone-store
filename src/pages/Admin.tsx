@@ -5,10 +5,77 @@ import Header from "@/components/Header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, Plus, Edit2, Check, X, Loader2 } from "lucide-react";
+import { Trash2, Plus, Edit2, Check, X, Loader2, Lock } from "lucide-react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 
 const BRANDS = ["Apple", "Samsung", "Tecno", "Infinix", "Xiaomi", "Nokia", "Huawei", "Other"];
+
+function AdminLogin({ onAuthenticated }: { onAuthenticated: () => void }) {
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!password.trim()) {
+      setError("Enter the admin password");
+      return;
+    }
+    setLoading(true);
+    setError("");
+
+    try {
+      const { data, error: fnError } = await supabase.functions.invoke("verify-admin", {
+        body: { password: password.trim() },
+      });
+
+      if (fnError) throw fnError;
+
+      if (data?.valid) {
+        sessionStorage.setItem("admin_auth", "true");
+        onAuthenticated();
+      } else {
+        setError("Wrong password");
+      }
+    } catch {
+      setError("Failed to verify. Try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      <Header />
+      <main className="flex-1 flex items-center justify-center px-4">
+        <form onSubmit={handleSubmit} className="w-full max-w-sm bg-card rounded-2xl border p-6 space-y-4">
+          <div className="text-center">
+            <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-3">
+              <Lock className="w-6 h-6 text-primary" />
+            </div>
+            <h1 className="text-lg font-bold text-foreground">Admin Access</h1>
+            <p className="text-sm text-muted-foreground mt-1">Enter password to manage phones</p>
+          </div>
+          <div>
+            <Input
+              type="password"
+              value={password}
+              onChange={(e) => { setPassword(e.target.value); setError(""); }}
+              placeholder="Admin password"
+              autoFocus
+              className="text-sm"
+            />
+            {error && <p className="text-xs text-destructive mt-1.5">{error}</p>}
+          </div>
+          <Button type="submit" className="w-full" disabled={loading}>
+            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Enter Admin Panel"}
+          </Button>
+        </form>
+      </main>
+    </div>
+  );
+}
 
 function PhoneForm({
   initial,
@@ -89,10 +156,12 @@ function PhoneForm({
 }
 
 export default function Admin() {
+  const [authenticated, setAuthenticated] = useState(() => sessionStorage.getItem("admin_auth") === "true");
   const queryClient = useQueryClient();
   const { data: phones = [], isLoading } = useQuery({
     queryKey: ["phones"],
     queryFn: getPhones,
+    enabled: authenticated,
   });
   const [editing, setEditing] = useState<Phone | null>(null);
   const [adding, setAdding] = useState(false);
@@ -131,17 +200,31 @@ export default function Admin() {
     saveMutation.mutate({ ...phone, is_sold: !phone.is_sold });
   };
 
+  const handleLogout = () => {
+    sessionStorage.removeItem("admin_auth");
+    setAuthenticated(false);
+  };
+
+  if (!authenticated) {
+    return <AdminLogin onAuthenticated={() => setAuthenticated(true)} />;
+  }
+
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
       <main className="flex-1 container mx-auto px-4 py-4 sm:py-6 max-w-3xl">
         <div className="flex items-center justify-between mb-4 sm:mb-6">
           <h1 className="text-xl sm:text-2xl font-bold text-foreground">Admin Panel</h1>
-          {!adding && !editing && (
-            <Button onClick={() => setAdding(true)} size="sm" className="gap-1 text-xs sm:text-sm">
-              <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Add Phone
+          <div className="flex gap-2">
+            {!adding && !editing && (
+              <Button onClick={() => setAdding(true)} size="sm" className="gap-1 text-xs sm:text-sm">
+                <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Add Phone
+              </Button>
+            )}
+            <Button onClick={handleLogout} variant="outline" size="sm" className="text-xs sm:text-sm">
+              Logout
             </Button>
-          )}
+          </div>
         </div>
 
         {(adding || editing) && (
