@@ -53,25 +53,27 @@ export default function Index() {
 
         {/* Filters */}
         <div className="container mx-auto px-4 mt-4 sm:mt-6">
-          <div className="flex items-center gap-2 flex-wrap">
-            <SlidersHorizontal className="w-4 h-4 text-muted-foreground hidden sm:block" />
-            {(["All", "New", "Used"] as const).map((c) => (
-              <button
-                key={c}
-                onClick={() => setCondition(c)}
-                className={`px-3 sm:px-4 py-1 sm:py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors ${
-                  condition === c
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-card text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {c}
-              </button>
-            ))}
+          <div className="flex items-center gap-2">
+            <SlidersHorizontal className="w-4 h-4 text-muted-foreground hidden sm:block flex-shrink-0" />
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              {(["All", "New", "Used"] as const).map((c) => (
+                <button
+                  key={c}
+                  onClick={() => setCondition(c)}
+                  className={`px-3 sm:px-4 py-1 sm:py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors ${
+                    condition === c
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-card text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
-              className="ml-auto text-xs sm:text-sm bg-card border rounded-lg px-2 sm:px-3 py-1 sm:py-1.5 text-muted-foreground w-auto"
+              className="ml-auto text-xs sm:text-sm bg-card border rounded-lg px-2 sm:px-3 py-1 sm:py-1.5 text-muted-foreground flex-shrink-0"
             >
               <option value="newest">Newest</option>
               <option value="price-low">Price: Low → High</option>
