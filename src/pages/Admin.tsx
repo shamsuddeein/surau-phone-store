@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { getPhones, savePhone, deletePhone, Phone } from "@/lib/phones";
+import { getPhones, savePhone, deletePhone, uploadPhoneImage, Phone } from "@/lib/phones";
 import Header from "@/components/Header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, Plus, Edit2, Check, X, Loader2, Lock } from "lucide-react";
+import { Trash2, Plus, Edit2, Check, X, Loader2, Lock, Upload, ImageIcon } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -95,6 +95,30 @@ function PhoneForm({
     image: initial?.image || "",
     is_sold: initial?.is_sold || false,
   });
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please select an image file");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Image must be under 5MB");
+      return;
+    }
+    setUploading(true);
+    const url = await uploadPhoneImage(file);
+    setUploading(false);
+    if (url) {
+      setForm((f) => ({ ...f, image: url }));
+      toast.success("Image uploaded!");
+    } else {
+      toast.error("Failed to upload image");
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -131,8 +155,48 @@ function PhoneForm({
           </select>
         </div>
         <div className="sm:col-span-2">
-          <label className="text-xs sm:text-sm text-muted-foreground mb-1 block">Image URL</label>
-          <Input value={form.image} onChange={(e) => setForm({ ...form, image: e.target.value })} placeholder="https://..." className="text-sm" />
+          <label className="text-xs sm:text-sm text-muted-foreground mb-1 block">Phone Image</label>
+          <div className="flex gap-2 items-start">
+            <div className="flex-1 space-y-2">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleImageUpload}
+                className="hidden"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploading}
+                className="gap-1.5 text-xs sm:text-sm w-full"
+              >
+                {uploading ? (
+                  <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Uploading...</>
+                ) : (
+                  <><Upload className="w-3.5 h-3.5" /> Upload Image</>
+                )}
+              </Button>
+              <Input
+                value={form.image}
+                onChange={(e) => setForm({ ...form, image: e.target.value })}
+                placeholder="Or paste image URL..."
+                className="text-xs"
+              />
+            </div>
+            {form.image && (
+              <div className="w-16 h-16 rounded-lg border bg-muted/50 overflow-hidden flex-shrink-0">
+                <img src={form.image} alt="Preview" className="w-full h-full object-contain" />
+              </div>
+            )}
+            {!form.image && (
+              <div className="w-16 h-16 rounded-lg border bg-muted/50 flex items-center justify-center flex-shrink-0">
+                <ImageIcon className="w-6 h-6 text-muted-foreground/50" />
+              </div>
+            )}
+          </div>
         </div>
         <div className="sm:col-span-2">
           <label className="text-xs sm:text-sm text-muted-foreground mb-1 block">Description</label>
