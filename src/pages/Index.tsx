@@ -1,13 +1,17 @@
 import { useState, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { getPhones } from "@/lib/phones";
 import PhoneCard from "@/components/PhoneCard";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Input } from "@/components/ui/input";
-import { Search, SlidersHorizontal } from "lucide-react";
+import { Search, SlidersHorizontal, Loader2 } from "lucide-react";
 
 export default function Index() {
-  const phones = getPhones();
+  const { data: phones = [], isLoading } = useQuery({
+    queryKey: ["phones"],
+    queryFn: getPhones,
+  });
   const [search, setSearch] = useState("");
   const [condition, setCondition] = useState<"All" | "New" | "Used">("All");
   const [sortBy, setSortBy] = useState<"newest" | "price-low" | "price-high">("newest");
@@ -38,7 +42,6 @@ export default function Index() {
             <p className="text-muted-foreground mt-2 sm:mt-3 text-sm sm:text-base md:text-lg max-w-md mx-auto">
               Quality phones and accessories at great prices. Browse, choose, and buy via WhatsApp.
             </p>
-            {/* Search */}
             <div className="mt-5 sm:mt-8 max-w-lg mx-auto relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground" />
               <Input
@@ -84,7 +87,12 @@ export default function Index() {
 
         {/* Phone Grid */}
         <div className="container mx-auto px-4 mt-4 sm:mt-6 pb-8 sm:pb-12">
-          {filtered.length === 0 ? (
+          {isLoading ? (
+            <div className="text-center py-16 sm:py-20">
+              <Loader2 className="w-8 h-8 animate-spin mx-auto text-primary" />
+              <p className="text-muted-foreground text-sm mt-3">Loading phones...</p>
+            </div>
+          ) : filtered.length === 0 ? (
             <div className="text-center py-16 sm:py-20">
               <p className="text-muted-foreground text-base sm:text-lg">No phones found.</p>
               <p className="text-muted-foreground text-xs sm:text-sm mt-1">Try a different search or filter.</p>
