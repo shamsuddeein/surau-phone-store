@@ -1,10 +1,11 @@
 import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getPhones, savePhone, deletePhone, Phone } from "@/lib/phones";
 import Header from "@/components/Header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, Plus, Edit2, Check, X } from "lucide-react";
+import { Trash2, Plus, Edit2, Check, X, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 const BRANDS = ["Apple", "Samsung", "Tecno", "Infinix", "Xiaomi", "Nokia", "Huawei", "Other"];
@@ -15,14 +16,14 @@ function PhoneForm({
   onCancel,
 }: {
   initial?: Phone;
-  onSave: (phone: Phone) => void;
+  onSave: (phone: Omit<Phone, "id" | "created_at"> & { id?: string }) => void;
   onCancel: () => void;
 }) {
-  const [form, setForm] = useState<Omit<Phone, "id" | "created_at">>({
+  const [form, setForm] = useState({
     name: initial?.name || "",
     brand: initial?.brand || BRANDS[0],
     price: initial?.price || 0,
-    condition: initial?.condition || "New",
+    condition: (initial?.condition || "New") as "New" | "Used",
     description: initial?.description || "",
     image: initial?.image || "",
     is_sold: initial?.is_sold || false,
@@ -34,18 +35,12 @@ function PhoneForm({
       toast.error("Name and price are required");
       return;
     }
-    const phone: Phone = {
-      ...form,
-      id: initial?.id || Date.now().toString(),
-      created_at: initial?.created_at || new Date().toISOString(),
-    };
-    onSave(phone);
+    onSave({ ...form, id: initial?.id });
   };
 
   return (
     <form onSubmit={handleSubmit} className="bg-card rounded-2xl p-4 sm:p-6 border space-y-4">
       <h3 className="font-semibold text-foreground text-sm sm:text-base">{initial ? "Edit Phone" : "Add New Phone"}</h3>
-
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
         <div>
           <label className="text-xs sm:text-sm text-muted-foreground mb-1 block">Name *</label>
@@ -53,11 +48,7 @@ function PhoneForm({
         </div>
         <div>
           <label className="text-xs sm:text-sm text-muted-foreground mb-1 block">Brand</label>
-          <select
-            value={form.brand}
-            onChange={(e) => setForm({ ...form, brand: e.target.value })}
-            className="w-full h-10 rounded-md border bg-background px-3 text-sm"
-          >
+          <select value={form.brand} onChange={(e) => setForm({ ...form, brand: e.target.value })} className="w-full h-10 rounded-md border bg-background px-3 text-sm">
             {BRANDS.map((b) => <option key={b}>{b}</option>)}
           </select>
         </div>
@@ -67,11 +58,7 @@ function PhoneForm({
         </div>
         <div>
           <label className="text-xs sm:text-sm text-muted-foreground mb-1 block">Condition</label>
-          <select
-            value={form.condition}
-            onChange={(e) => setForm({ ...form, condition: e.target.value as "New" | "Used" })}
-            className="w-full h-10 rounded-md border bg-background px-3 text-sm"
-          >
+          <select value={form.condition} onChange={(e) => setForm({ ...form, condition: e.target.value as "New" | "Used" })} className="w-full h-10 rounded-md border bg-background px-3 text-sm">
             <option>New</option>
             <option>Used</option>
           </select>
@@ -82,24 +69,13 @@ function PhoneForm({
         </div>
         <div className="sm:col-span-2">
           <label className="text-xs sm:text-sm text-muted-foreground mb-1 block">Description</label>
-          <textarea
-            value={form.description}
-            onChange={(e) => setForm({ ...form, description: e.target.value })}
-            rows={3}
-            className="w-full rounded-md border bg-background px-3 py-2 text-sm resize-none"
-          />
+          <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={3} className="w-full rounded-md border bg-background px-3 py-2 text-sm resize-none" />
         </div>
         <div className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            checked={form.is_sold}
-            onChange={(e) => setForm({ ...form, is_sold: e.target.checked })}
-            className="rounded"
-          />
+          <input type="checkbox" checked={form.is_sold} onChange={(e) => setForm({ ...form, is_sold: e.target.checked })} className="rounded" />
           <label className="text-xs sm:text-sm text-muted-foreground">Mark as Sold</label>
         </div>
       </div>
-
       <div className="flex gap-2 pt-2">
         <Button type="submit" size="sm" className="gap-1 text-xs sm:text-sm">
           <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Save
@@ -113,32 +89,46 @@ function PhoneForm({
 }
 
 export default function Admin() {
-  const [phones, setPhones] = useState(getPhones());
+  const queryClient = useQueryClient();
+  const { data: phones = [], isLoading } = useQuery({
+    queryKey: ["phones"],
+    queryFn: getPhones,
+  });
   const [editing, setEditing] = useState<Phone | null>(null);
   const [adding, setAdding] = useState(false);
 
-  const refresh = () => setPhones(getPhones());
+  const saveMutation = useMutation({
+    mutationFn: savePhone,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["phones"] });
+      setEditing(null);
+      setAdding(false);
+      toast.success("Phone saved!");
+    },
+    onError: () => toast.error("Failed to save phone"),
+  });
 
-  const handleSave = (phone: Phone) => {
-    savePhone(phone);
-    refresh();
-    setEditing(null);
-    setAdding(false);
-    toast.success("Phone saved!");
+  const deleteMutation = useMutation({
+    mutationFn: deletePhone,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["phones"] });
+      toast.success("Phone deleted");
+    },
+    onError: () => toast.error("Failed to delete phone"),
+  });
+
+  const handleSave = (phone: Omit<Phone, "id" | "created_at"> & { id?: string }) => {
+    saveMutation.mutate(phone);
   };
 
   const handleDelete = (id: string) => {
     if (confirm("Delete this phone?")) {
-      deletePhone(id);
-      refresh();
-      toast.success("Phone deleted");
+      deleteMutation.mutate(id);
     }
   };
 
   const toggleSold = (phone: Phone) => {
-    savePhone({ ...phone, is_sold: !phone.is_sold });
-    refresh();
-    toast.success(phone.is_sold ? "Marked as available" : "Marked as sold");
+    saveMutation.mutate({ ...phone, is_sold: !phone.is_sold });
   };
 
   return (
@@ -164,29 +154,35 @@ export default function Admin() {
           </div>
         )}
 
-        <div className="space-y-2 sm:space-y-3">
-          {phones.map((phone) => (
-            <div key={phone.id} className="flex items-center gap-2 sm:gap-4 bg-card rounded-xl p-2.5 sm:p-4 border">
-              <img src={phone.image} alt={phone.name} className="w-12 h-12 sm:w-16 sm:h-16 rounded-lg object-contain bg-muted/50 flex-shrink-0" />
-              <div className="flex-1 min-w-0">
-                <p className="text-xs sm:text-sm font-medium text-foreground truncate">{phone.name}</p>
-                <p className="text-[10px] sm:text-sm text-muted-foreground">₦{phone.price.toLocaleString()} · {phone.condition}</p>
+        {isLoading ? (
+          <div className="text-center py-16">
+            <Loader2 className="w-8 h-8 animate-spin mx-auto text-primary" />
+          </div>
+        ) : (
+          <div className="space-y-2 sm:space-y-3">
+            {phones.map((phone) => (
+              <div key={phone.id} className="flex items-center gap-2 sm:gap-4 bg-card rounded-xl p-2.5 sm:p-4 border">
+                <img src={phone.image} alt={phone.name} className="w-12 h-12 sm:w-16 sm:h-16 rounded-lg object-contain bg-muted/50 flex-shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs sm:text-sm font-medium text-foreground truncate">{phone.name}</p>
+                  <p className="text-[10px] sm:text-sm text-muted-foreground">₦{phone.price.toLocaleString()} · {phone.condition}</p>
+                </div>
+                {phone.is_sold && <Badge className="bg-sold text-sold-foreground text-[10px] sm:text-xs hidden sm:inline-flex">Sold</Badge>}
+                <div className="flex gap-0.5 sm:gap-1 flex-shrink-0">
+                  <Button size="icon" variant="ghost" onClick={() => toggleSold(phone)} title="Toggle sold" className="h-7 w-7 sm:h-8 sm:w-8">
+                    {phone.is_sold ? <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-success" /> : <X className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-muted-foreground" />}
+                  </Button>
+                  <Button size="icon" variant="ghost" onClick={() => setEditing(phone)} className="h-7 w-7 sm:h-8 sm:w-8">
+                    <Edit2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  </Button>
+                  <Button size="icon" variant="ghost" onClick={() => handleDelete(phone.id)} className="h-7 w-7 sm:h-8 sm:w-8">
+                    <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-destructive" />
+                  </Button>
+                </div>
               </div>
-              {phone.is_sold && <Badge className="bg-sold text-sold-foreground text-[10px] sm:text-xs hidden sm:inline-flex">Sold</Badge>}
-              <div className="flex gap-0.5 sm:gap-1 flex-shrink-0">
-                <Button size="icon" variant="ghost" onClick={() => toggleSold(phone)} title="Toggle sold" className="h-7 w-7 sm:h-8 sm:w-8">
-                  {phone.is_sold ? <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-success" /> : <X className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-muted-foreground" />}
-                </Button>
-                <Button size="icon" variant="ghost" onClick={() => setEditing(phone)} className="h-7 w-7 sm:h-8 sm:w-8">
-                  <Edit2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                </Button>
-                <Button size="icon" variant="ghost" onClick={() => handleDelete(phone.id)} className="h-7 w-7 sm:h-8 sm:w-8">
-                  <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-destructive" />
-                </Button>
-              </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </main>
     </div>
   );

@@ -1,14 +1,31 @@
 import { useParams, Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { getPhone, generateWhatsAppLink } from "@/lib/phones";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, MessageCircle } from "lucide-react";
+import { ArrowLeft, MessageCircle, Loader2 } from "lucide-react";
 
 export default function PhoneDetail() {
   const { id } = useParams();
-  const phone = getPhone(id || "");
+  const { data: phone, isLoading } = useQuery({
+    queryKey: ["phone", id],
+    queryFn: () => getPhone(id || ""),
+    enabled: !!id,
+  });
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex flex-col">
+        <Header />
+        <div className="flex-1 flex items-center justify-center">
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        </div>
+        <Footer />
+      </div>
+    );
+  }
 
   if (!phone) {
     return (
@@ -34,15 +51,8 @@ export default function PhoneDetail() {
         </Link>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-10 max-w-5xl mx-auto">
-          {/* Image */}
           <div className="relative rounded-2xl overflow-hidden bg-muted/50 aspect-square">
-            <img
-              src={phone.image}
-              alt={phone.name}
-              className="w-full h-full object-contain p-4"
-              width={768}
-              height={768}
-            />
+            <img src={phone.image} alt={phone.name} className="w-full h-full object-contain p-4" width={768} height={768} />
             {phone.is_sold && (
               <Badge className="absolute top-3 left-3 sm:top-4 sm:left-4 bg-sold text-sold-foreground text-xs sm:text-sm px-3 sm:px-4 py-1 sm:py-1.5">
                 Sold
@@ -50,16 +60,13 @@ export default function PhoneDetail() {
             )}
           </div>
 
-          {/* Details */}
           <div className="flex flex-col">
             <p className="text-xs sm:text-sm text-muted-foreground font-medium uppercase tracking-wide">{phone.brand}</p>
             <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-foreground mt-1">{phone.name}</h1>
 
             <div className="flex items-center gap-3 mt-3 sm:mt-4">
               <span className="text-2xl sm:text-3xl font-bold text-primary">₦{phone.price.toLocaleString()}</span>
-              <Badge variant="secondary" className="text-[10px] sm:text-xs">
-                {phone.condition}
-              </Badge>
+              <Badge variant="secondary" className="text-[10px] sm:text-xs">{phone.condition}</Badge>
             </div>
 
             <p className="text-sm sm:text-base text-muted-foreground mt-4 sm:mt-6 leading-relaxed">{phone.description}</p>
