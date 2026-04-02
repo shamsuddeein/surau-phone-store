@@ -43,16 +43,16 @@ function PhoneForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="bg-card rounded-2xl p-6 border space-y-4">
-      <h3 className="font-semibold text-foreground">{initial ? "Edit Phone" : "Add New Phone"}</h3>
+    <form onSubmit={handleSubmit} className="bg-card rounded-2xl p-4 sm:p-6 border space-y-4">
+      <h3 className="font-semibold text-foreground text-sm sm:text-base">{initial ? "Edit Phone" : "Add New Phone"}</h3>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
         <div>
-          <label className="text-sm text-muted-foreground mb-1 block">Name *</label>
-          <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="iPhone 15 Pro" />
+          <label className="text-xs sm:text-sm text-muted-foreground mb-1 block">Name *</label>
+          <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="iPhone 15 Pro" className="text-sm" />
         </div>
         <div>
-          <label className="text-sm text-muted-foreground mb-1 block">Brand</label>
+          <label className="text-xs sm:text-sm text-muted-foreground mb-1 block">Brand</label>
           <select
             value={form.brand}
             onChange={(e) => setForm({ ...form, brand: e.target.value })}
@@ -62,11 +62,11 @@ function PhoneForm({
           </select>
         </div>
         <div>
-          <label className="text-sm text-muted-foreground mb-1 block">Price (₦) *</label>
-          <Input type="number" value={form.price || ""} onChange={(e) => setForm({ ...form, price: Number(e.target.value) })} />
+          <label className="text-xs sm:text-sm text-muted-foreground mb-1 block">Price (₦) *</label>
+          <Input type="number" value={form.price || ""} onChange={(e) => setForm({ ...form, price: Number(e.target.value) })} className="text-sm" />
         </div>
         <div>
-          <label className="text-sm text-muted-foreground mb-1 block">Condition</label>
+          <label className="text-xs sm:text-sm text-muted-foreground mb-1 block">Condition</label>
           <select
             value={form.condition}
             onChange={(e) => setForm({ ...form, condition: e.target.value as "New" | "Used" })}
@@ -76,12 +76,12 @@ function PhoneForm({
             <option>Used</option>
           </select>
         </div>
-        <div className="md:col-span-2">
-          <label className="text-sm text-muted-foreground mb-1 block">Image URL</label>
-          <Input value={form.image} onChange={(e) => setForm({ ...form, image: e.target.value })} placeholder="https://..." />
+        <div className="sm:col-span-2">
+          <label className="text-xs sm:text-sm text-muted-foreground mb-1 block">Image URL</label>
+          <Input value={form.image} onChange={(e) => setForm({ ...form, image: e.target.value })} placeholder="https://..." className="text-sm" />
         </div>
-        <div className="md:col-span-2">
-          <label className="text-sm text-muted-foreground mb-1 block">Description</label>
+        <div className="sm:col-span-2">
+          <label className="text-xs sm:text-sm text-muted-foreground mb-1 block">Description</label>
           <textarea
             value={form.description}
             onChange={(e) => setForm({ ...form, description: e.target.value })}
@@ -96,16 +96,16 @@ function PhoneForm({
             onChange={(e) => setForm({ ...form, is_sold: e.target.checked })}
             className="rounded"
           />
-          <label className="text-sm text-muted-foreground">Mark as Sold</label>
+          <label className="text-xs sm:text-sm text-muted-foreground">Mark as Sold</label>
         </div>
       </div>
 
       <div className="flex gap-2 pt-2">
-        <Button type="submit" className="gap-1">
-          <Check className="w-4 h-4" /> Save
+        <Button type="submit" size="sm" className="gap-1 text-xs sm:text-sm">
+          <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Save
         </Button>
-        <Button type="button" variant="ghost" onClick={onCancel} className="gap-1">
-          <X className="w-4 h-4" /> Cancel
+        <Button type="button" variant="ghost" size="sm" onClick={onCancel} className="gap-1 text-xs sm:text-sm">
+          <X className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Cancel
         </Button>
       </div>
     </form>
@@ -144,18 +144,18 @@ export default function Admin() {
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
-      <main className="flex-1 container mx-auto px-4 py-6">
-        <div className="flex items-center justify-between mb-6">
-          <h1 className="text-2xl font-bold text-foreground">Admin Panel</h1>
+      <main className="flex-1 container mx-auto px-4 py-4 sm:py-6 max-w-3xl">
+        <div className="flex items-center justify-between mb-4 sm:mb-6">
+          <h1 className="text-xl sm:text-2xl font-bold text-foreground">Admin Panel</h1>
           {!adding && !editing && (
-            <Button onClick={() => setAdding(true)} className="gap-1">
-              <Plus className="w-4 h-4" /> Add Phone
+            <Button onClick={() => setAdding(true)} size="sm" className="gap-1 text-xs sm:text-sm">
+              <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Add Phone
             </Button>
           )}
         </div>
 
         {(adding || editing) && (
-          <div className="mb-6">
+          <div className="mb-4 sm:mb-6">
             <PhoneForm
               initial={editing || undefined}
               onSave={handleSave}
@@ -164,24 +164,24 @@ export default function Admin() {
           </div>
         )}
 
-        <div className="space-y-3">
+        <div className="space-y-2 sm:space-y-3">
           {phones.map((phone) => (
-            <div key={phone.id} className="flex items-center gap-4 bg-card rounded-xl p-4 border">
-              <img src={phone.image} alt={phone.name} className="w-16 h-16 rounded-lg object-cover bg-muted" />
+            <div key={phone.id} className="flex items-center gap-2 sm:gap-4 bg-card rounded-xl p-2.5 sm:p-4 border">
+              <img src={phone.image} alt={phone.name} className="w-12 h-12 sm:w-16 sm:h-16 rounded-lg object-contain bg-muted/50 flex-shrink-0" />
               <div className="flex-1 min-w-0">
-                <p className="font-medium text-foreground truncate">{phone.name}</p>
-                <p className="text-sm text-muted-foreground">₦{phone.price.toLocaleString()} · {phone.condition}</p>
+                <p className="text-xs sm:text-sm font-medium text-foreground truncate">{phone.name}</p>
+                <p className="text-[10px] sm:text-sm text-muted-foreground">₦{phone.price.toLocaleString()} · {phone.condition}</p>
               </div>
-              {phone.is_sold && <Badge className="bg-sold text-sold-foreground text-xs">Sold</Badge>}
-              <div className="flex gap-1">
-                <Button size="sm" variant="ghost" onClick={() => toggleSold(phone)} title="Toggle sold">
-                  {phone.is_sold ? <Check className="w-4 h-4 text-success" /> : <X className="w-4 h-4 text-muted-foreground" />}
+              {phone.is_sold && <Badge className="bg-sold text-sold-foreground text-[10px] sm:text-xs hidden sm:inline-flex">Sold</Badge>}
+              <div className="flex gap-0.5 sm:gap-1 flex-shrink-0">
+                <Button size="icon" variant="ghost" onClick={() => toggleSold(phone)} title="Toggle sold" className="h-7 w-7 sm:h-8 sm:w-8">
+                  {phone.is_sold ? <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-success" /> : <X className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-muted-foreground" />}
                 </Button>
-                <Button size="sm" variant="ghost" onClick={() => setEditing(phone)}>
-                  <Edit2 className="w-4 h-4" />
+                <Button size="icon" variant="ghost" onClick={() => setEditing(phone)} className="h-7 w-7 sm:h-8 sm:w-8">
+                  <Edit2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 </Button>
-                <Button size="sm" variant="ghost" onClick={() => handleDelete(phone.id)}>
-                  <Trash2 className="w-4 h-4 text-destructive" />
+                <Button size="icon" variant="ghost" onClick={() => handleDelete(phone.id)} className="h-7 w-7 sm:h-8 sm:w-8">
+                  <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-destructive" />
                 </Button>
               </div>
             </div>
