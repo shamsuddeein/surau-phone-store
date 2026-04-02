@@ -1,16 +1,104 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { useState, useMemo } from "react";
+import { getPhones } from "@/lib/phones";
+import PhoneCard from "@/components/PhoneCard";
+import Header from "@/components/Header";
+import Footer from "@/components/Footer";
+import { Input } from "@/components/ui/input";
+import { Search, SlidersHorizontal } from "lucide-react";
 
-// IMPORTANT: Fully REPLACE this with your own code
-const PlaceholderIndex = () => {
-  // PLACEHOLDER: Replace this entire return statement with the user's app.
-  // The inline background color is intentionally not part of the design system.
+export default function Index() {
+  const phones = getPhones();
+  const [search, setSearch] = useState("");
+  const [condition, setCondition] = useState<"All" | "New" | "Used">("All");
+  const [sortBy, setSortBy] = useState<"newest" | "price-low" | "price-high">("newest");
+
+  const filtered = useMemo(() => {
+    let result = phones.filter(
+      (p) =>
+        (p.name.toLowerCase().includes(search.toLowerCase()) ||
+          p.brand.toLowerCase().includes(search.toLowerCase())) &&
+        (condition === "All" || p.condition === condition)
+    );
+    if (sortBy === "price-low") result.sort((a, b) => a.price - b.price);
+    else if (sortBy === "price-high") result.sort((a, b) => b.price - a.price);
+    else result.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+    return result;
+  }, [phones, search, condition, sortBy]);
+
+  const brands = [...new Set(phones.map((p) => p.brand))];
+
   return (
-    <div className="flex min-h-screen items-center justify-center" style={{ backgroundColor: '#fcfbf8' }}>
-      <img data-lovable-blank-page-placeholder="REMOVE_THIS" src="/placeholder.svg" alt="Your app will live here!" />
+    <div className="min-h-screen flex flex-col">
+      <Header />
+      <main className="flex-1">
+        {/* Hero */}
+        <section className="bg-card">
+          <div className="container mx-auto px-4 py-12 md:py-20 text-center">
+            <h1 className="text-3xl md:text-5xl font-bold text-foreground tracking-tight">
+              Find Your Perfect Phone
+            </h1>
+            <p className="text-muted-foreground mt-3 text-base md:text-lg max-w-md mx-auto">
+              Quality phones and accessories at great prices. Browse, choose, and buy via WhatsApp.
+            </p>
+            {/* Search */}
+            <div className="mt-8 max-w-lg mx-auto relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+              <Input
+                placeholder="Search by name or brand..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-10 h-12 rounded-xl bg-background text-base"
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* Filters */}
+        <div className="container mx-auto px-4 mt-6">
+          <div className="flex flex-wrap items-center gap-2">
+            <SlidersHorizontal className="w-4 h-4 text-muted-foreground" />
+            {(["All", "New", "Used"] as const).map((c) => (
+              <button
+                key={c}
+                onClick={() => setCondition(c)}
+                className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${
+                  condition === c
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-card text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {c}
+              </button>
+            ))}
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as any)}
+              className="ml-auto text-sm bg-card border rounded-lg px-3 py-1.5 text-muted-foreground"
+            >
+              <option value="newest">Newest</option>
+              <option value="price-low">Price: Low to High</option>
+              <option value="price-high">Price: High to Low</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Phone Grid */}
+        <div className="container mx-auto px-4 mt-6 pb-12">
+          {filtered.length === 0 ? (
+            <div className="text-center py-20">
+              <p className="text-muted-foreground text-lg">No phones found.</p>
+              <p className="text-muted-foreground text-sm mt-1">Try a different search or filter.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+              {filtered.map((phone) => (
+                <PhoneCard key={phone.id} phone={phone} />
+              ))}
+            </div>
+          )}
+        </div>
+      </main>
+      <Footer />
     </div>
   );
-};
-
-const Index = PlaceholderIndex;
-
-export default Index;
+}
