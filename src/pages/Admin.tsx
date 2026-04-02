@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { getPhones, savePhone, deletePhone, Phone } from "@/lib/phones";
+import { getPhones, savePhone, deletePhone, uploadPhoneImage, Phone } from "@/lib/phones";
 import Header from "@/components/Header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
