@@ -12,6 +12,13 @@ export interface Phone {
 
 const STORAGE_KEY = "msurau_phones";
 
+import iphone15ProMaxImg from "@/assets/iphone-15-pro-max.jpg";
+import samsungS24UltraImg from "@/assets/samsung-s24-ultra.jpg";
+import tecnoCamon20ProImg from "@/assets/tecno-camon-20-pro.jpg";
+import iphone13Img from "@/assets/iphone-13.jpg";
+import infinixNote30ProImg from "@/assets/infinix-note-30-pro.jpg";
+import samsungA54Img from "@/assets/samsung-a54.jpg";
+
 const defaultPhones: Phone[] = [
   {
     id: "1",
@@ -20,7 +27,7 @@ const defaultPhones: Phone[] = [
     price: 950000,
     condition: "New",
     description: "Brand new iPhone 15 Pro Max, 256GB, Natural Titanium. Comes with full accessories and 1 year warranty.",
-    image: "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=600&q=80",
+    image: iphone15ProMaxImg,
     is_sold: false,
     created_at: new Date().toISOString(),
   },
@@ -31,7 +38,7 @@ const defaultPhones: Phone[] = [
     price: 850000,
     condition: "New",
     description: "Samsung Galaxy S24 Ultra, 256GB, Titanium Black. Brand new with warranty.",
-    image: "https://images.unsplash.com/photo-1610945415295-d9bbf067e59c?w=600&q=80",
+    image: samsungS24UltraImg,
     is_sold: false,
     created_at: new Date().toISOString(),
   },
@@ -42,7 +49,7 @@ const defaultPhones: Phone[] = [
     price: 165000,
     condition: "New",
     description: "Tecno Camon 20 Pro, 256GB. Great camera phone at an affordable price.",
-    image: "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=600&q=80",
+    image: tecnoCamon20ProImg,
     is_sold: false,
     created_at: new Date().toISOString(),
   },
@@ -53,7 +60,7 @@ const defaultPhones: Phone[] = [
     price: 350000,
     condition: "Used",
     description: "Neatly used iPhone 13, 128GB, Blue. Battery health 89%. No scratches.",
-    image: "https://images.unsplash.com/photo-1632661674596-df8be59a8f7c?w=600&q=80",
+    image: iphone13Img,
     is_sold: true,
     created_at: new Date().toISOString(),
   },
@@ -64,7 +71,7 @@ const defaultPhones: Phone[] = [
     price: 145000,
     condition: "New",
     description: "Infinix Note 30 Pro, 256GB. Fast charging, big screen, great performance.",
-    image: "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=600&q=80",
+    image: infinixNote30ProImg,
     is_sold: false,
     created_at: new Date().toISOString(),
   },
@@ -75,7 +82,7 @@ const defaultPhones: Phone[] = [
     price: 220000,
     condition: "Used",
     description: "Clean Samsung Galaxy A54, 128GB. Excellent condition with charger.",
-    image: "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=600&q=80",
+    image: samsungA54Img,
     is_sold: false,
     created_at: new Date().toISOString(),
   },
@@ -87,7 +94,18 @@ export function getPhones(): Phone[] {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultPhones));
     return defaultPhones;
   }
-  return JSON.parse(stored);
+  const phones: Phone[] = JSON.parse(stored);
+  // Update default phone images to use bundled assets
+  const defaultImageMap = new Map(defaultPhones.map(p => [p.id, p.image]));
+  const updated = phones.map(p => {
+    const defaultImg = defaultImageMap.get(p.id);
+    if (defaultImg && p.image.startsWith("https://images.unsplash.com")) {
+      return { ...p, image: defaultImg };
+    }
+    return p;
+  });
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+  return updated;
 }
 
 export function getPhone(id: string): Phone | undefined {
