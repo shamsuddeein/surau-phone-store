@@ -97,3 +97,20 @@ export function generateWhatsAppLink(phone: Phone): string {
   const message = `Hello, I want to buy:\n\nPhone: ${phone.name}\nPrice: ₦${phone.price.toLocaleString()}\n\nIs it still available?`;
   return `https://wa.me/234816553665?text=${encodeURIComponent(message)}`;
 }
+
+export async function uploadPhoneImage(file: File): Promise<string | null> {
+  const ext = file.name.split(".").pop() || "jpg";
+  const fileName = `${crypto.randomUUID()}.${ext}`;
+
+  const { error } = await supabase.storage
+    .from("phone-images")
+    .upload(fileName, file, { cacheControl: "3600", upsert: false });
+
+  if (error) {
+    console.error("Error uploading image:", error);
+    return null;
+  }
+
+  const { data } = supabase.storage.from("phone-images").getPublicUrl(fileName);
+  return data.publicUrl;
+}
