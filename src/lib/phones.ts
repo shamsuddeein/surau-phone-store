@@ -94,7 +94,18 @@ export function getPhones(): Phone[] {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultPhones));
     return defaultPhones;
   }
-  return JSON.parse(stored);
+  const phones: Phone[] = JSON.parse(stored);
+  // Update default phone images to use bundled assets
+  const defaultImageMap = new Map(defaultPhones.map(p => [p.id, p.image]));
+  const updated = phones.map(p => {
+    const defaultImg = defaultImageMap.get(p.id);
+    if (defaultImg && p.image.startsWith("https://images.unsplash.com")) {
+      return { ...p, image: defaultImg };
+    }
+    return p;
+  });
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+  return updated;
 }
 
 export function getPhone(id: string): Phone | undefined {
