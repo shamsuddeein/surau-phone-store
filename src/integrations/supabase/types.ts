@@ -14,7 +14,45 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      phones: {
+        Row: {
+          brand: string
+          condition: string
+          created_at: string
+          description: string | null
+          id: string
+          image: string | null
+          is_sold: boolean
+          name: string
+          price: number
+          updated_at: string
+        }
+        Insert: {
+          brand: string
+          condition?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          image?: string | null
+          is_sold?: boolean
+          name: string
+          price: number
+          updated_at?: string
+        }
+        Update: {
+          brand?: string
+          condition?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          image?: string | null
+          is_sold?: boolean
+          name?: string
+          price?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
