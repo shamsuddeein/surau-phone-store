@@ -27,6 +27,7 @@ Deno.serve(async (req) => {
       );
     }
 
+    console.log(`Password length: ${password.length}, Admin length: ${adminPassword.length}, Match: ${password === adminPassword}`);
     const valid = password === adminPassword;
 
     return new Response(
