@@ -32,7 +32,7 @@ Deno.serve(async (req) => {
     }
 
     // Validate action
-    if (!action || !["save", "delete"].includes(action)) {
+    if (!action || !["save", "delete", "upload_image"].includes(action)) {
       return jsonResponse({ error: "Invalid action" }, 400);
     }
 
