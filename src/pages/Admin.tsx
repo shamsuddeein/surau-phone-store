@@ -268,6 +268,7 @@ export default function Admin() {
   const handleLogout = () => {
     sessionStorage.removeItem("admin_auth");
     sessionStorage.removeItem("admin_password");
+    setAuthenticated(false);
   };
 
   if (!authenticated) {
