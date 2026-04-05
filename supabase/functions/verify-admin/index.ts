@@ -27,7 +27,7 @@ Deno.serve(async (req) => {
       );
     }
 
-    const valid = password === adminPassword;
+    const valid = password.trim() === adminPassword.trim();
 
     return new Response(
       JSON.stringify({ valid }),
