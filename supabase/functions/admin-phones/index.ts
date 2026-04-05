@@ -88,6 +88,35 @@ Deno.serve(async (req) => {
       return jsonResponse({ success: true });
     }
 
+    if (action === "upload_image") {
+      if (!body.fileName || !body.fileBase64 || !body.contentType) {
+        return jsonResponse({ error: "File data is required" }, 400);
+      }
+
+      const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+      if (!allowedTypes.includes(body.contentType)) {
+        return jsonResponse({ error: "Invalid file type" }, 400);
+      }
+
+      const raw = Uint8Array.from(atob(body.fileBase64), (c) => c.charCodeAt(0));
+
+      const { error } = await supabase.storage
+        .from("phone-images")
+        .upload(body.fileName, raw, {
+          contentType: body.contentType,
+          cacheControl: "3600",
+          upsert: false,
+        });
+
+      if (error) return jsonResponse({ error: error.message }, 500);
+
+      const { data: urlData } = supabase.storage
+        .from("phone-images")
+        .getPublicUrl(body.fileName);
+
+      return jsonResponse({ url: urlData.publicUrl });
+    }
+
     return jsonResponse({ error: "Unknown action" }, 400);
   } catch {
     return jsonResponse({ error: "Invalid request" }, 400);
