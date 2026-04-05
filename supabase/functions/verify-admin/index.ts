@@ -22,13 +22,14 @@ Deno.serve(async (req) => {
 
     if (!adminPassword) {
       return new Response(
-        JSON.stringify({ error: "Admin password not configured" }),
+        JSON.stringify({ error: "Admin password not configured", debug: "ADMIN_PASSWORD env var is not set" }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    console.log(`Password length: ${password.length}, Admin length: ${adminPassword.length}, Match: ${password === adminPassword}`);
-    const valid = password === adminPassword;
+    const trimmedPassword = password.trim();
+    const trimmedAdmin = adminPassword.trim();
+    const valid = trimmedPassword === trimmedAdmin;
 
     return new Response(
       JSON.stringify({ valid }),
