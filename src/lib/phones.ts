@@ -39,11 +39,17 @@ export async function getPhone(id: string): Promise<Phone | null> {
   return data as Phone | null;
 }
 
+function getAdminPassword(): string {
+  return sessionStorage.getItem("admin_password") || "";
+}
+
 export async function savePhone(phone: Omit<Phone, "id" | "created_at"> & { id?: string; created_at?: string }): Promise<Phone | null> {
-  if (phone.id) {
-    const { data, error } = await supabase
-      .from("phones")
-      .update({
+  const { data, error } = await supabase.functions.invoke("admin-phones", {
+    body: {
+      password: getAdminPassword(),
+      action: "save",
+      phone: {
+        id: phone.id,
         name: phone.name,
         brand: phone.brand,
         price: phone.price,
@@ -51,43 +57,32 @@ export async function savePhone(phone: Omit<Phone, "id" | "created_at"> & { id?:
         description: phone.description,
         image: phone.image,
         is_sold: phone.is_sold,
-      })
-      .eq("id", phone.id)
-      .select()
-      .single();
+      },
+    },
+  });
 
-    if (error) {
-      console.error("Error updating phone:", error);
-      return null;
-    }
-    return data as Phone;
-  } else {
-    const { data, error } = await supabase
-      .from("phones")
-      .insert({
-        name: phone.name,
-        brand: phone.brand,
-        price: phone.price,
-        condition: phone.condition,
-        description: phone.description,
-        image: phone.image,
-        is_sold: phone.is_sold,
-      })
-      .select()
-      .single();
-
-    if (error) {
-      console.error("Error inserting phone:", error);
-      return null;
-    }
-    return data as Phone;
+  if (error) {
+    console.error("Error saving phone:", error);
+    return null;
   }
+  if (data?.error) {
+    console.error("Error saving phone:", data.error);
+    return null;
+  }
+  return data.phone as Phone;
 }
 
 export async function deletePhone(id: string): Promise<boolean> {
-  const { error } = await supabase.from("phones").delete().eq("id", id);
-  if (error) {
-    console.error("Error deleting phone:", error);
+  const { data, error } = await supabase.functions.invoke("admin-phones", {
+    body: {
+      password: getAdminPassword(),
+      action: "delete",
+      phoneId: id,
+    },
+  });
+
+  if (error || data?.error) {
+    console.error("Error deleting phone:", error || data?.error);
     return false;
   }
   return true;
@@ -102,15 +97,28 @@ export async function uploadPhoneImage(file: File): Promise<string | null> {
   const ext = file.name.split(".").pop() || "jpg";
   const fileName = `${crypto.randomUUID()}.${ext}`;
 
-  const { error } = await supabase.storage
-    .from("phone-images")
-    .upload(fileName, file, { cacheControl: "3600", upsert: false });
+  // Convert file to base64
+  const buffer = await file.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  const fileBase64 = btoa(binary);
 
-  if (error) {
-    console.error("Error uploading image:", error);
+  const { data, error } = await supabase.functions.invoke("admin-phones", {
+    body: {
+      password: getAdminPassword(),
+      action: "upload_image",
+      fileName,
+      fileBase64,
+      contentType: file.type,
+    },
+  });
+
+  if (error || data?.error) {
+    console.error("Error uploading image:", error || data?.error);
     return null;
   }
-
-  const { data } = supabase.storage.from("phone-images").getPublicUrl(fileName);
-  return data.publicUrl;
+  return data.url;
 }
