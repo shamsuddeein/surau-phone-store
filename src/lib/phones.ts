@@ -97,29 +97,28 @@ export async function uploadPhoneImage(file: File): Promise<string | null> {
   const ext = file.name.split(".").pop() || "jpg";
   const fileName = `${crypto.randomUUID()}.${ext}`;
 
-  // Upload via admin-phones edge function approach won't work for storage,
-  // so we use a direct upload with the project URL
-  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-  const formData = new FormData();
-  formData.append("file", file);
+  // Convert file to base64
+  const buffer = await file.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  const fileBase64 = btoa(binary);
 
-  const response = await fetch(
-    `${supabaseUrl}/storage/v1/object/phone-images/${fileName}`,
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-        "x-upsert": "false",
-      },
-      body: formData,
-    }
-  );
+  const { data, error } = await supabase.functions.invoke("admin-phones", {
+    body: {
+      password: getAdminPassword(),
+      action: "upload_image",
+      fileName,
+      fileBase64,
+      contentType: file.type,
+    },
+  });
 
-  if (!response.ok) {
-    console.error("Error uploading image");
+  if (error || data?.error) {
+    console.error("Error uploading image:", error || data?.error);
     return null;
   }
-
-  const { data } = supabase.storage.from("phone-images").getPublicUrl(fileName);
-  return data.publicUrl;
+  return data.url;
 }
