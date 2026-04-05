@@ -32,7 +32,7 @@ Deno.serve(async (req) => {
     const valid = trimmedPassword === trimmedAdmin;
 
     return new Response(
-      JSON.stringify({ valid }),
+      JSON.stringify({ valid, inputLen: trimmedPassword.length, storedLen: trimmedAdmin.length }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch {
