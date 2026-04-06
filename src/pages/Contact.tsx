@@ -44,7 +44,7 @@ export default function Contact() {
           </div>
 
           <div className="mt-8 text-center">
-            <a href="https://wa.me/234816553665" target="_blank" rel="noopener noreferrer">
+            <a href="https://wa.me/2349124449345" target="_blank" rel="noopener noreferrer">
               <Button className="h-12 px-8 text-sm font-semibold rounded-xl bg-[#25D366] hover:bg-[#1da851] text-white gap-2">
                 <MessageCircle className="w-5 h-5" />
                 Chat on WhatsApp

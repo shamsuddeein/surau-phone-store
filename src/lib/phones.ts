@@ -90,7 +90,7 @@ export async function deletePhone(id: string): Promise<boolean> {
 
 export function generateWhatsAppLink(phone: Phone): string {
   const message = `Hello, I want to buy:\n\nPhone: ${phone.name}\nPrice: ₦${phone.price.toLocaleString()}\n\nIs it still available?`;
-  return `https://wa.me/234816553665?text=${encodeURIComponent(message)}`;
+  return `https://wa.me/2349124449345?text=${encodeURIComponent(message)}`;
 }
 
 export async function changeAdminPassword(newPassword: string): Promise<boolean> {
