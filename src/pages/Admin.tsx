@@ -1,13 +1,23 @@
-import { useState, useRef } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { getPhones, savePhone, deletePhone, uploadPhoneImage, changeAdminPassword, Phone } from "@/lib/phones";
+import { useRef, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Header from "@/components/Header";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Trash2, Plus, Edit2, Check, X, Loader2, Lock, Upload, ImageIcon, KeyRound } from "lucide-react";
-import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  changeAdminPassword,
+  deletePhone,
+  formatPhonePrice,
+  getPhoneImageSrc,
+  getPhones,
+  savePhone,
+  uploadPhoneImage,
+  type Phone,
+  type PhoneMutationInput,
+} from "@/lib/phones";
+import { Check, Edit2, ImageIcon, KeyRound, Loader2, Lock, Plus, Trash2, Upload, X } from "lucide-react";
+import { toast } from "sonner";
 
 const BRANDS = ["Apple", "Samsung", "Tecno", "Infinix", "Xiaomi", "Nokia", "Huawei", "Other"];
 
@@ -22,25 +32,34 @@ function AdminLogin({ onAuthenticated }: { onAuthenticated: () => void }) {
       setError("Enter the admin password");
       return;
     }
+
     setLoading(true);
     setError("");
 
     try {
-      const { data, error: fnError } = await supabase.functions.invoke("verify-admin", {
+      const { data, error: fnError } = await supabase.functions.invoke<{ error?: string; valid?: boolean }>("verify-admin", {
         body: { password: password.trim() },
       });
 
-      if (fnError) throw fnError;
+      if (fnError) {
+        throw fnError;
+      }
+
+      if (data?.error) {
+        setError(data.error);
+        return;
+      }
 
       if (data?.valid) {
         sessionStorage.setItem("admin_auth", "true");
         sessionStorage.setItem("admin_password", password.trim());
         onAuthenticated();
-      } else {
-        setError("Wrong password");
+        return;
       }
-    } catch {
-      setError("Failed to verify. Try again.");
+
+      setError("Wrong password");
+    } catch (submitError) {
+      setError(submitError instanceof Error ? submitError.message : "Failed to verify. Try again.");
     } finally {
       setLoading(false);
     }
@@ -62,7 +81,10 @@ function AdminLogin({ onAuthenticated }: { onAuthenticated: () => void }) {
             <Input
               type="password"
               value={password}
-              onChange={(e) => { setPassword(e.target.value); setError(""); }}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setError("");
+              }}
               placeholder="Admin password"
               autoFocus
               className="text-sm"
@@ -84,7 +106,7 @@ function PhoneForm({
   onCancel,
 }: {
   initial?: Phone;
-  onSave: (phone: Omit<Phone, "id" | "created_at"> & { id?: string }) => void;
+  onSave: (phone: PhoneMutationInput) => void;
   onCancel: () => void;
 }) {
   const [form, setForm] = useState({
@@ -101,32 +123,41 @@ function PhoneForm({
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!file) {
+      return;
+    }
+
     if (!file.type.startsWith("image/")) {
       toast.error("Please select an image file");
       return;
     }
+
     if (file.size > 5 * 1024 * 1024) {
       toast.error("Image must be under 5MB");
       return;
     }
+
     setUploading(true);
-    const url = await uploadPhoneImage(file);
-    setUploading(false);
-    if (url) {
-      setForm((f) => ({ ...f, image: url }));
+
+    try {
+      const url = await uploadPhoneImage(file);
+      setForm((currentForm) => ({ ...currentForm, image: url }));
       toast.success("Image uploaded!");
-    } else {
-      toast.error("Failed to upload image");
+    } catch (uploadError) {
+      toast.error(uploadError instanceof Error ? uploadError.message : "Failed to upload image");
+    } finally {
+      setUploading(false);
+      e.target.value = "";
     }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.name || !form.price) {
+    if (!form.name.trim() || !form.price) {
       toast.error("Name and price are required");
       return;
     }
+
     onSave({ ...form, id: initial?.id });
   };
 
@@ -141,16 +172,22 @@ function PhoneForm({
         <div>
           <label className="text-xs sm:text-sm text-muted-foreground mb-1 block">Brand</label>
           <select value={form.brand} onChange={(e) => setForm({ ...form, brand: e.target.value })} className="w-full h-10 rounded-md border bg-background px-3 text-sm">
-            {BRANDS.map((b) => <option key={b}>{b}</option>)}
+            {BRANDS.map((brand) => (
+              <option key={brand}>{brand}</option>
+            ))}
           </select>
         </div>
         <div>
-          <label className="text-xs sm:text-sm text-muted-foreground mb-1 block">Price (₦) *</label>
+          <label className="text-xs sm:text-sm text-muted-foreground mb-1 block">Price (NGN) *</label>
           <Input type="number" value={form.price || ""} onChange={(e) => setForm({ ...form, price: Number(e.target.value) })} className="text-sm" />
         </div>
         <div>
           <label className="text-xs sm:text-sm text-muted-foreground mb-1 block">Condition</label>
-          <select value={form.condition} onChange={(e) => setForm({ ...form, condition: e.target.value as "New" | "Used" })} className="w-full h-10 rounded-md border bg-background px-3 text-sm">
+          <select
+            value={form.condition}
+            onChange={(e) => setForm({ ...form, condition: e.target.value as "New" | "Used" })}
+            className="w-full h-10 rounded-md border bg-background px-3 text-sm"
+          >
             <option>New</option>
             <option>Used</option>
           </select>
@@ -175,9 +212,13 @@ function PhoneForm({
                 className="gap-1.5 text-xs sm:text-sm w-full"
               >
                 {uploading ? (
-                  <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Uploading...</>
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" /> Uploading...
+                  </>
                 ) : (
-                  <><Upload className="w-3.5 h-3.5" /> Upload Image</>
+                  <>
+                    <Upload className="w-3.5 h-3.5" /> Upload Image
+                  </>
                 )}
               </Button>
               <Input
@@ -187,12 +228,11 @@ function PhoneForm({
                 className="text-xs"
               />
             </div>
-            {form.image && (
+            {form.image ? (
               <div className="w-16 h-16 rounded-lg border bg-muted/50 overflow-hidden flex-shrink-0">
-                <img src={form.image} alt="Preview" className="w-full h-full object-contain" />
+                <img src={getPhoneImageSrc(form.image)} alt="Preview" className="w-full h-full object-contain" />
               </div>
-            )}
-            {!form.image && (
+            ) : (
               <div className="w-16 h-16 rounded-lg border bg-muted/50 flex items-center justify-center flex-shrink-0">
                 <ImageIcon className="w-6 h-6 text-muted-foreground/50" />
               </div>
@@ -201,7 +241,12 @@ function PhoneForm({
         </div>
         <div className="sm:col-span-2">
           <label className="text-xs sm:text-sm text-muted-foreground mb-1 block">Description</label>
-          <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={3} className="w-full rounded-md border bg-background px-3 py-2 text-sm resize-none" />
+          <textarea
+            value={form.description}
+            onChange={(e) => setForm({ ...form, description: e.target.value })}
+            rows={3}
+            className="w-full rounded-md border bg-background px-3 py-2 text-sm resize-none"
+          />
         </div>
         <div className="flex items-center gap-2">
           <input type="checkbox" checked={form.is_sold} onChange={(e) => setForm({ ...form, is_sold: e.target.checked })} className="rounded" />
@@ -227,13 +272,27 @@ function ChangePasswordForm({ onDone }: { onDone: () => void }) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (newPass.length < 6) { toast.error("Password must be at least 6 characters"); return; }
-    if (newPass !== confirm) { toast.error("Passwords don't match"); return; }
+    if (newPass.length < 6) {
+      toast.error("Password must be at least 6 characters");
+      return;
+    }
+
+    if (newPass !== confirm) {
+      toast.error("Passwords don't match");
+      return;
+    }
+
     setLoading(true);
-    const ok = await changeAdminPassword(newPass);
-    setLoading(false);
-    if (ok) { toast.success("Password changed!"); onDone(); }
-    else toast.error("Failed to change password");
+
+    try {
+      await changeAdminPassword(newPass);
+      toast.success("Password changed!");
+      onDone();
+    } catch (passwordError) {
+      toast.error(passwordError instanceof Error ? passwordError.message : "Failed to change password");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -247,7 +306,9 @@ function ChangePasswordForm({ onDone }: { onDone: () => void }) {
         <Button type="submit" size="sm" disabled={loading} className="text-xs sm:text-sm">
           {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "Update Password"}
         </Button>
-        <Button type="button" variant="ghost" size="sm" onClick={onDone} className="text-xs sm:text-sm">Cancel</Button>
+        <Button type="button" variant="ghost" size="sm" onClick={onDone} className="text-xs sm:text-sm">
+          Cancel
+        </Button>
       </div>
     </form>
   );
@@ -256,14 +317,15 @@ function ChangePasswordForm({ onDone }: { onDone: () => void }) {
 export default function Admin() {
   const [authenticated, setAuthenticated] = useState(() => sessionStorage.getItem("admin_auth") === "true");
   const [showChangePassword, setShowChangePassword] = useState(false);
+  const [editing, setEditing] = useState<Phone | null>(null);
+  const [adding, setAdding] = useState(false);
   const queryClient = useQueryClient();
-  const { data: phones = [], isLoading } = useQuery({
+
+  const { data: phones = [], error, isError, isLoading } = useQuery({
     queryKey: ["phones"],
     queryFn: getPhones,
     enabled: authenticated,
   });
-  const [editing, setEditing] = useState<Phone | null>(null);
-  const [adding, setAdding] = useState(false);
 
   const saveMutation = useMutation({
     mutationFn: savePhone,
@@ -273,7 +335,9 @@ export default function Admin() {
       setAdding(false);
       toast.success("Phone saved!");
     },
-    onError: () => toast.error("Failed to save phone"),
+    onError: (mutationError) => {
+      toast.error(mutationError instanceof Error ? mutationError.message : "Failed to save phone");
+    },
   });
 
   const deleteMutation = useMutation({
@@ -282,10 +346,12 @@ export default function Admin() {
       queryClient.invalidateQueries({ queryKey: ["phones"] });
       toast.success("Phone deleted");
     },
-    onError: () => toast.error("Failed to delete phone"),
+    onError: (mutationError) => {
+      toast.error(mutationError instanceof Error ? mutationError.message : "Failed to delete phone");
+    },
   });
 
-  const handleSave = (phone: Omit<Phone, "id" | "created_at"> & { id?: string }) => {
+  const handleSave = (phone: PhoneMutationInput) => {
     saveMutation.mutate(phone);
   };
 
@@ -321,7 +387,7 @@ export default function Admin() {
                 <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Add Phone
               </Button>
             )}
-            <Button onClick={() => setShowChangePassword((v) => !v)} variant="outline" size="sm" className="gap-1 text-xs sm:text-sm">
+            <Button onClick={() => setShowChangePassword((value) => !value)} variant="outline" size="sm" className="gap-1 text-xs sm:text-sm">
               <KeyRound className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Password</span>
             </Button>
@@ -331,16 +397,17 @@ export default function Admin() {
           </div>
         </div>
 
-        {showChangePassword && (
-          <ChangePasswordForm onDone={() => setShowChangePassword(false)} />
-        )}
+        {showChangePassword && <ChangePasswordForm onDone={() => setShowChangePassword(false)} />}
 
         {(adding || editing) && (
           <div className="mb-4 sm:mb-6">
             <PhoneForm
               initial={editing || undefined}
               onSave={handleSave}
-              onCancel={() => { setAdding(false); setEditing(null); }}
+              onCancel={() => {
+                setAdding(false);
+                setEditing(null);
+              }}
             />
           </div>
         )}
@@ -349,14 +416,26 @@ export default function Admin() {
           <div className="text-center py-16">
             <Loader2 className="w-8 h-8 animate-spin mx-auto text-primary" />
           </div>
+        ) : isError ? (
+          <div className="rounded-2xl border bg-card p-6 text-center">
+            <p className="text-sm font-medium text-foreground">Could not load phones.</p>
+            <p className="mt-1 text-sm text-muted-foreground">{error.message}</p>
+          </div>
+        ) : phones.length === 0 ? (
+          <div className="rounded-2xl border bg-card p-6 text-center">
+            <p className="text-sm font-medium text-foreground">No phones yet.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Add your first phone to start listing inventory.</p>
+          </div>
         ) : (
           <div className="space-y-2 sm:space-y-3">
             {phones.map((phone) => (
               <div key={phone.id} className="flex items-center gap-2 sm:gap-4 bg-card rounded-xl p-2.5 sm:p-4 border">
-                <img src={phone.image} alt={phone.name} className="w-12 h-12 sm:w-16 sm:h-16 rounded-lg object-contain bg-muted/50 flex-shrink-0" />
+                <img src={getPhoneImageSrc(phone.image)} alt={phone.name} className="w-12 h-12 sm:w-16 sm:h-16 rounded-lg object-contain bg-muted/50 flex-shrink-0" />
                 <div className="flex-1 min-w-0">
                   <p className="text-xs sm:text-sm font-medium text-foreground truncate">{phone.name}</p>
-                  <p className="text-[10px] sm:text-sm text-muted-foreground">₦{phone.price.toLocaleString()} · {phone.condition}</p>
+                  <p className="text-[10px] sm:text-sm text-muted-foreground">
+                    {formatPhonePrice(phone.price)} | {phone.condition}
+                  </p>
                 </div>
                 {phone.is_sold && <Badge className="bg-sold text-sold-foreground text-[10px] sm:text-xs hidden sm:inline-flex">Sold</Badge>}
                 <div className="flex gap-0.5 sm:gap-1 flex-shrink-0">
