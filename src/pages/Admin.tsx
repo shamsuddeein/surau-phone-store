@@ -287,11 +287,19 @@ export default function Admin() {
                 <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Add Phone
               </Button>
             )}
+            <Button onClick={() => setShowChangePassword((v) => !v)} variant="outline" size="sm" className="gap-1 text-xs sm:text-sm">
+              <KeyRound className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Password</span>
+            </Button>
             <Button onClick={handleLogout} variant="outline" size="sm" className="text-xs sm:text-sm">
               Logout
             </Button>
           </div>
         </div>
+
+        {showChangePassword && (
+          <ChangePasswordForm onDone={() => setShowChangePassword(false)} />
+        )}
 
         {(adding || editing) && (
           <div className="mb-4 sm:mb-6">
