@@ -8,7 +8,7 @@ export default function Footer() {
           <div>
             <div className="flex items-center gap-2 mb-1 sm:mb-2">
               <Smartphone className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
-              <span className="font-bold text-foreground text-sm sm:text-base">M SURAU PHONESS</span>
+              <span className="font-bold text-foreground text-sm sm:text-base">M SUGAU PHONESS</span>
             </div>
             <p className="text-xs sm:text-sm text-muted-foreground">Sales In All Kinds Of Phones And Accessories</p>
           </div>
@@ -24,7 +24,7 @@ export default function Footer() {
           </div>
         </div>
         <div className="mt-6 sm:mt-8 pt-4 sm:pt-6 border-t text-center text-[10px] sm:text-xs text-muted-foreground">
-          © {new Date().getFullYear()} M SURAU PHONESS. All rights reserved.
+          © {new Date().getFullYear()} M SUGAU PHONESS. All rights reserved.
         </div>
       </div>
     </footer>

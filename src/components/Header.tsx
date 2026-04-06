@@ -17,7 +17,7 @@ export default function Header() {
       <div className="container mx-auto px-4 h-14 flex items-center justify-between">
         <Link to="/" className="flex items-center gap-2">
           <Smartphone className="w-6 h-6 text-primary" />
-          <span className="font-bold text-foreground text-lg tracking-tight">M SURAU PHONESS</span>
+          <span className="font-bold text-foreground text-lg tracking-tight">M SUGAU PHONES</span>
         </Link>
 
         {/* Desktop nav */}
