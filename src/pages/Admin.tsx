@@ -1,11 +1,11 @@
 import { useState, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { getPhones, savePhone, deletePhone, uploadPhoneImage, Phone } from "@/lib/phones";
+import { getPhones, savePhone, deletePhone, uploadPhoneImage, changeAdminPassword, Phone } from "@/lib/phones";
 import Header from "@/components/Header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, Plus, Edit2, Check, X, Loader2, Lock, Upload, ImageIcon } from "lucide-react";
+import { Trash2, Plus, Edit2, Check, X, Loader2, Lock, Upload, ImageIcon, KeyRound } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -220,8 +220,42 @@ function PhoneForm({
   );
 }
 
+function ChangePasswordForm({ onDone }: { onDone: () => void }) {
+  const [newPass, setNewPass] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPass.length < 6) { toast.error("Password must be at least 6 characters"); return; }
+    if (newPass !== confirm) { toast.error("Passwords don't match"); return; }
+    setLoading(true);
+    const ok = await changeAdminPassword(newPass);
+    setLoading(false);
+    if (ok) { toast.success("Password changed!"); onDone(); }
+    else toast.error("Failed to change password");
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="bg-card rounded-2xl p-4 sm:p-6 border space-y-3 mb-4">
+      <h3 className="font-semibold text-foreground text-sm flex items-center gap-2">
+        <KeyRound className="w-4 h-4 text-primary" /> Change Admin Password
+      </h3>
+      <Input type="password" value={newPass} onChange={(e) => setNewPass(e.target.value)} placeholder="New password" className="text-sm" />
+      <Input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="Confirm password" className="text-sm" />
+      <div className="flex gap-2">
+        <Button type="submit" size="sm" disabled={loading} className="text-xs sm:text-sm">
+          {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "Update Password"}
+        </Button>
+        <Button type="button" variant="ghost" size="sm" onClick={onDone} className="text-xs sm:text-sm">Cancel</Button>
+      </div>
+    </form>
+  );
+}
+
 export default function Admin() {
   const [authenticated, setAuthenticated] = useState(() => sessionStorage.getItem("admin_auth") === "true");
+  const [showChangePassword, setShowChangePassword] = useState(false);
   const queryClient = useQueryClient();
   const { data: phones = [], isLoading } = useQuery({
     queryKey: ["phones"],
@@ -287,11 +321,19 @@ export default function Admin() {
                 <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Add Phone
               </Button>
             )}
+            <Button onClick={() => setShowChangePassword((v) => !v)} variant="outline" size="sm" className="gap-1 text-xs sm:text-sm">
+              <KeyRound className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Password</span>
+            </Button>
             <Button onClick={handleLogout} variant="outline" size="sm" className="text-xs sm:text-sm">
               Logout
             </Button>
           </div>
         </div>
+
+        {showChangePassword && (
+          <ChangePasswordForm onDone={() => setShowChangePassword(false)} />
+        )}
 
         {(adding || editing) && (
           <div className="mb-4 sm:mb-6">

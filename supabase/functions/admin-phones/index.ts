@@ -12,6 +12,24 @@ function jsonResponse(body: unknown, status = 200) {
   });
 }
 
+function getServiceClient() {
+  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  return createClient(supabaseUrl, serviceRoleKey);
+}
+
+async function getAdminPassword(): Promise<string | null> {
+  const supabase = getServiceClient();
+  const { data } = await supabase
+    .from("admin_config")
+    .select("value")
+    .eq("key", "admin_password")
+    .maybeSingle();
+
+  if (data?.value) return data.value;
+  return Deno.env.get("ADMIN_PASSWORD") || null;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -26,20 +44,34 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: "Password is required" }, 400);
     }
 
-    const adminPassword = Deno.env.get("ADMIN_PASSWORD");
-    if (!adminPassword || password !== adminPassword) {
+    const adminPassword = await getAdminPassword();
+    if (!adminPassword || password.trim() !== adminPassword.trim()) {
       return jsonResponse({ error: "Unauthorized" }, 401);
     }
 
     // Validate action
-    if (!action || !["save", "delete", "upload_image"].includes(action)) {
+    if (!action || !["save", "delete", "upload_image", "change_password"].includes(action)) {
       return jsonResponse({ error: "Invalid action" }, 400);
     }
 
-    // Create service-role client to bypass RLS
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, serviceRoleKey);
+    const supabase = getServiceClient();
+
+    if (action === "change_password") {
+      const newPassword = body.newPassword;
+      if (!newPassword || typeof newPassword !== "string" || newPassword.trim().length < 6) {
+        return jsonResponse({ error: "New password must be at least 6 characters" }, 400);
+      }
+
+      const { error: upsertError } = await supabase
+        .from("admin_config")
+        .upsert(
+          { key: "admin_password", value: newPassword.trim(), updated_at: new Date().toISOString() },
+          { onConflict: "key" }
+        );
+
+      if (upsertError) return jsonResponse({ error: upsertError.message }, 500);
+      return jsonResponse({ success: true });
+    }
 
     if (action === "save") {
       if (!phone || !phone.name || !phone.price) {

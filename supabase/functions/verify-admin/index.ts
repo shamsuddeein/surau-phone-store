@@ -1,7 +1,27 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
+
 const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
+
+async function getAdminPassword(): Promise<string | null> {
+  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const supabase = createClient(supabaseUrl, serviceRoleKey);
+
+  // Check admin_config table first
+  const { data } = await supabase
+    .from("admin_config")
+    .select("value")
+    .eq("key", "admin_password")
+    .maybeSingle();
+
+  if (data?.value) return data.value;
+
+  // Fall back to env var
+  return Deno.env.get("ADMIN_PASSWORD") || null;
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -18,7 +38,7 @@ Deno.serve(async (req) => {
       );
     }
 
-    const adminPassword = Deno.env.get("ADMIN_PASSWORD");
+    const adminPassword = await getAdminPassword();
 
     if (!adminPassword) {
       return new Response(

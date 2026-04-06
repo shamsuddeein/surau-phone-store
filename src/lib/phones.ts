@@ -93,6 +93,24 @@ export function generateWhatsAppLink(phone: Phone): string {
   return `https://wa.me/234816553665?text=${encodeURIComponent(message)}`;
 }
 
+export async function changeAdminPassword(newPassword: string): Promise<boolean> {
+  const { data, error } = await supabase.functions.invoke("admin-phones", {
+    body: {
+      password: getAdminPassword(),
+      action: "change_password",
+      newPassword,
+    },
+  });
+
+  if (error || data?.error) {
+    console.error("Error changing password:", error || data?.error);
+    return false;
+  }
+  // Update session with new password
+  sessionStorage.setItem("admin_password", newPassword.trim());
+  return true;
+}
+
 export async function uploadPhoneImage(file: File): Promise<string | null> {
   const ext = file.name.split(".").pop() || "jpg";
   const fileName = `${crypto.randomUUID()}.${ext}`;
