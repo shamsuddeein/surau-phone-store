@@ -32,8 +32,30 @@ Deno.serve(async (req) => {
     }
 
     // Validate action
-    if (!action || !["save", "delete", "upload_image"].includes(action)) {
+    if (!action || !["save", "delete", "upload_image", "change_password"].includes(action)) {
       return jsonResponse({ error: "Invalid action" }, 400);
+    }
+
+    if (action === "change_password") {
+      const newPassword = body.newPassword;
+      if (!newPassword || typeof newPassword !== "string" || newPassword.length < 6) {
+        return jsonResponse({ error: "New password must be at least 6 characters" }, 400);
+      }
+
+      // Update the secret via Supabase Management API is not available,
+      // so we store the new password in a config table
+      const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+      const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+      const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2.49.4");
+      const sb = createClient(supabaseUrl, serviceRoleKey);
+
+      // Upsert into admin_config table
+      const { error: upsertError } = await sb
+        .from("admin_config")
+        .upsert({ key: "admin_password", value: newPassword.trim() }, { onConflict: "key" });
+
+      if (upsertError) return jsonResponse({ error: upsertError.message }, 500);
+      return jsonResponse({ success: true });
     }
 
     // Create service-role client to bypass RLS
