@@ -23,7 +23,7 @@ export default function Contact() {
           <div className="grid gap-4 sm:gap-5">
             {[
               { icon: MapPin, title: "Visit Us", info: "001 SMB Plaza, Gombe Road", sub: "Walk in anytime during business hours" },
-              { icon: Phone, title: "Call Us", info: "0816553665", sub: "Available Mon–Sat, 9AM–6PM", href: "tel:0816553665" },
+              { icon: Phone, title: "Call Us", info: "09124449345", sub: "Available Mon–Sat, 9AM–6PM", href: "tel:09124449345" },
               { icon: Clock, title: "Business Hours", info: "Mon – Sat: 9:00 AM – 6:00 PM", sub: "Sunday: Closed" },
             ].map(({ icon: Icon, title, info, sub, href }) => (
               <div key={title} className="bg-card rounded-xl border p-5 sm:p-6 flex items-start gap-4">
