@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { SITE } from "@/lib/site";
 import type { Tables } from "@/integrations/supabase/types";
 
 type PhoneRow = Tables<"phones">;
@@ -40,7 +41,6 @@ export type PhoneMutationInput = Omit<Phone, "id" | "created_at"> & {
 
 export const PHONE_IMAGE_FALLBACK = "/placeholder.svg";
 
-const WHATSAPP_NUMBER = "2349124449345";
 const PRICE_FORMATTER = new Intl.NumberFormat("en-NG", {
   maximumFractionDigits: 0,
 });
@@ -216,7 +216,7 @@ export function generateWhatsAppLink(phone: Phone): string {
     "Is it still available?",
   ].join("\n");
 
-  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+  return `https://wa.me/${SITE.phoneIntl}?text=${encodeURIComponent(message)}`;
 }
 
 export async function changeAdminPassword(newPassword: string): Promise<void> {

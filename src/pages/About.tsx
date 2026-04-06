@@ -1,55 +1,90 @@
-import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import { Smartphone, Shield, Heart, Star } from "lucide-react";
+import Header from "@/components/Header";
+import { SITE, TRUST_POINTS } from "@/lib/site";
+import { Clock3, HeartHandshake, ShieldCheck, Smartphone } from "lucide-react";
+
+const VALUES = [
+  {
+    icon: ShieldCheck,
+    title: "Honest condition details",
+    description: "We present new and pre-owned devices clearly so you know what to expect before you contact the store.",
+  },
+  {
+    icon: HeartHandshake,
+    title: "Helpful buying support",
+    description: "Questions are answered directly on WhatsApp, with fast confirmation on availability and pricing.",
+  },
+  {
+    icon: Smartphone,
+    title: "Curated everyday devices",
+    description: "The focus is on phones people actually want to carry, use, and rely on every day.",
+  },
+  {
+    icon: Clock3,
+    title: "Reliable local service",
+    description: `Visit the store at ${SITE.address} during ${SITE.hoursLabel} for direct assistance.`,
+  },
+] as const;
 
 export default function About() {
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
-      <main className="flex-1">
-        <section className="bg-card">
-          <div className="container mx-auto px-4 py-10 sm:py-16 text-center">
-            <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-foreground tracking-tight">
-              About M SURAU PHONESS
-            </h1>
-            <p className="text-muted-foreground mt-3 text-sm sm:text-base max-w-lg mx-auto">
-              Your trusted source for quality phones and accessories in Gombe.
-            </p>
-          </div>
-        </section>
+      <main id="main-content" className="flex-1 px-3 py-4 sm:px-5 sm:py-8">
+        <div className="mx-auto max-w-6xl space-y-6">
+          <section className="surface-panel overflow-hidden rounded-[2.3rem] px-5 py-10 sm:px-8 sm:py-14">
+            <div className="grid gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(320px,0.95fr)] lg:items-end">
+              <div className="max-w-2xl">
+                <p className="text-xs font-semibold uppercase tracking-[0.28em] text-muted-foreground">About the Store</p>
+                <h1 className="mt-4 text-balance text-4xl font-semibold tracking-[-0.06em] text-foreground sm:text-5xl">
+                  A calmer way to shop for phones in Gombe.
+                </h1>
+                <p className="mt-5 text-pretty text-base leading-8 text-muted-foreground sm:text-lg">
+                  {SITE.brandName} is built around straightforward product presentation, careful sourcing, and direct communication.
+                  Whether you want a brand-new device or a dependable pre-owned phone, the goal is the same: make it easy to
+                  find the right fit and confirm it with confidence.
+                </p>
+              </div>
 
-        <div className="container mx-auto px-4 py-8 sm:py-12 max-w-3xl">
-          <div className="grid gap-6 sm:gap-8">
-            <div className="bg-card rounded-2xl border p-5 sm:p-8">
-              <h2 className="text-lg sm:text-xl font-bold text-foreground mb-3">Our Story</h2>
-              <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-                M SURAU PHONESS is a leading phone store located at 001 SMB Plaza, Gombe Road. 
-                We specialize in selling all kinds of phones and accessories — both brand new 
-                and quality used devices — at the most competitive prices in the market.
-              </p>
-              <p className="text-sm sm:text-base text-muted-foreground leading-relaxed mt-3">
-                Our mission is to provide everyone with access to great phones at prices they 
-                can afford, backed by honest service and reliable products.
-              </p>
+              <div className="space-y-3 rounded-[2rem] bg-slate-950 px-5 py-6 text-white shadow-[0_24px_70px_rgba(15,23,42,0.18)]">
+                <p className="text-[11px] uppercase tracking-[0.24em] text-white/60">What Matters Here</p>
+                {TRUST_POINTS.map((point) => (
+                  <div key={point} className="rounded-[1.3rem] bg-white/8 px-4 py-3">
+                    <p className="text-sm font-medium leading-6 text-white/88">{point}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          <section className="grid gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
+            <div className="surface-panel rounded-[2rem] px-5 py-6 sm:px-6 sm:py-7">
+              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-muted-foreground">Our Story</p>
+              <h2 className="mt-3 text-2xl font-semibold tracking-[-0.05em] text-foreground sm:text-3xl">Thoughtful selection over noisy selling.</h2>
+              <div className="mt-5 space-y-4 text-sm leading-7 text-muted-foreground sm:text-base">
+                <p>
+                  The store serves customers looking for dependable phones and accessories without the confusion that often comes
+                  with online listings. Clear prices, accurate condition notes, and direct contact matter more than flashy promises.
+                </p>
+                <p>
+                  That approach is why the storefront is simple by design. You can browse online, shortlist what you like, and then
+                  speak with the shop directly to confirm availability before paying.
+                </p>
+              </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 sm:gap-5">
-              {[
-                { icon: Shield, title: "Trusted", desc: "Verified quality on every phone we sell" },
-                { icon: Heart, title: "Customer First", desc: "Your satisfaction is our priority" },
-                { icon: Star, title: "Best Prices", desc: "Competitive pricing on all devices" },
-                { icon: Smartphone, title: "Wide Range", desc: "All brands and accessories available" },
-              ].map(({ icon: Icon, title, desc }) => (
-                <div key={title} className="bg-card rounded-xl border p-4 sm:p-5 text-center">
-                  <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-2">
-                    <Icon className="w-5 h-5 text-primary" />
+            <div className="grid gap-4 sm:grid-cols-2">
+              {VALUES.map(({ icon: Icon, title, description }) => (
+                <article key={title} className="surface-panel rounded-[1.8rem] px-5 py-5">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-full bg-primary/10 text-primary">
+                    <Icon className="h-5 w-5" aria-hidden="true" />
                   </div>
-                  <h3 className="text-sm font-semibold text-foreground">{title}</h3>
-                  <p className="text-xs text-muted-foreground mt-1">{desc}</p>
-                </div>
+                  <h3 className="mt-4 text-lg font-semibold tracking-[-0.04em] text-foreground">{title}</h3>
+                  <p className="mt-2 text-sm leading-7 text-muted-foreground">{description}</p>
+                </article>
               ))}
             </div>
-          </div>
+          </section>
         </div>
       </main>
       <Footer />

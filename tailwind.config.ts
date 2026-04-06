@@ -13,7 +13,7 @@ export default {
       },
     },
     fontFamily: {
-      sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+      sans: ['"SF Pro Display"', '"SF Pro Text"', "-apple-system", "BlinkMacSystemFont", "system-ui", "sans-serif"],
     },
     extend: {
       colors: {
